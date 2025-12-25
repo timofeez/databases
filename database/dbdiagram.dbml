@@ -1,0 +1,182 @@
+enum user_role {
+  admin
+  technician
+  client
+}
+
+enum technician_status {
+  active
+  inactive
+}
+
+enum order_status {
+  pending
+  in_progress
+  completed
+  cancelled
+}
+
+enum order_priority {
+  low
+  normal
+  high
+}
+
+enum task_status {
+  pending
+  in_progress
+  completed
+}
+
+enum severity_level {
+  low
+  medium
+  high
+}
+
+enum audit_op {
+  insert
+  update
+  delete
+}
+
+table client {
+  id int [pk, increment]
+  full_name varchar(255) [not null]
+  phone varchar(50) [not null]
+  email varchar(255)
+  address text
+  created_at timestamp
+}
+
+table technician {
+  id int [pk, increment]
+  full_name varchar(255) [not null]
+  phone varchar(50) [not null]
+  email varchar(255)
+  specialization varchar(255)
+  experience_years int
+  status technician_status [not null]
+  created_at timestamp
+}
+
+table app_user {
+  id int [pk, increment]
+  username varchar(50) [not null, unique]
+  email varchar(255) [unique]
+  password_hash text
+  role user_role [not null]
+  client_id int [unique, ref: > client.id]
+  technician_id int [unique, ref: > technician.id]
+  is_active boolean [not null]
+  created_at timestamp [not null]
+  last_login_at timestamp
+
+  note: 'role=admin => client_id null and technician_id null; role=client => client_id not null and technician_id null; role=technician => technician_id not null and client_id null'
+}
+
+table instrument {
+  id int [pk, increment]
+  client_id int [not null, ref: > client.id]
+  instrument_type varchar(100) [not null]
+  brand varchar(100)
+  model varchar(100)
+  serial_number varchar(100)
+  condition_status varchar(50)
+  materials text
+  notes text
+  created_at timestamp
+}
+
+table repair_order {
+  id int [pk, increment]
+  instrument_id int [not null, ref: > instrument.id]
+  technician_id int [ref: > technician.id]
+  order_number varchar(50) [not null, unique]
+  problem_description text [not null]
+  status order_status [not null]
+  priority order_priority [not null]
+  estimated_cost decimal(10,2)
+  actual_cost decimal(10,2)
+  start_date date
+  estimated_completion_date date
+  actual_completion_date date
+  created_at timestamp
+  updated_at timestamp
+}
+
+table inspection_report {
+  id int [pk, increment]
+  repair_order_id int [not null, ref: > repair_order.id]
+  technician_id int [not null, ref: > technician.id]
+  inspection_date timestamp
+  defects_found text [not null]
+  recommendations text
+  estimated_repair_time int
+  severity severity_level
+}
+
+table repair_task {
+  id int [pk, increment]
+  repair_order_id int [not null, ref: > repair_order.id]
+  technician_id int [not null, ref: > technician.id]
+  task_name varchar(255) [not null]
+  task_type varchar(100)
+  description text
+  status task_status [not null]
+  labor_cost decimal(10,2)
+  start_time timestamp
+  end_time timestamp
+  created_at timestamp
+}
+
+table part {
+  id int [pk, increment]
+  part_name varchar(255) [not null]
+  part_number varchar(100)
+  category varchar(100)
+  supplier varchar(255)
+  purchase_price decimal(10,2)
+  selling_price decimal(10,2)
+  quantity_in_stock int [not null]
+  min_stock_level int [not null]
+  unit varchar(50)
+  created_at timestamp
+  updated_at timestamp
+}
+
+table part_usage {
+  id int [pk, increment]
+  repair_task_id int [not null, ref: > repair_task.id]
+  part_id int [not null, ref: > part.id]
+  quantity_used int [not null]
+  unit_cost decimal(10,2)
+  usage_date timestamp
+}
+
+table repair_history {
+  id int [pk, increment]
+  instrument_id int [not null, ref: > instrument.id]
+  repair_order_id int [ref: > repair_order.id]
+  operation_type varchar(100) [not null]
+  operation_description text [not null]
+  performed_by int [ref: > technician.id]
+  operation_date timestamp
+  cost decimal(10,2)
+}
+
+table audit_log {
+  id int [pk, increment]
+  table_name varchar(100) [not null]
+  record_id int [not null]
+  operation_type audit_op [not null]
+  old_values jsonb
+  new_values jsonb
+  changed_by int [ref: > app_user.id]
+  changed_at timestamp
+  ip_address varchar(50)
+  user_agent text
+}
+
+
+
